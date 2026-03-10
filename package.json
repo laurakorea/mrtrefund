@@ -1,0 +1,17 @@
+{
+  "name": "mrt-tl-refund-system",
+  "version": "1.0.0",
+  "description": "MyRealTrip x TourLive Refund Validation System",
+  "scripts": {
+    "start": "vite --port 3000",
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.99.0",
+    "serve": "^14.2.4"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}

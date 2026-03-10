@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TL Refund Master Data Dashboard</title>
+    <link rel="stylesheet" href="../styles.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+
+<body>
+    <nav>
+        <div class="logo">
+            <i data-lucide="refresh-cw"></i>
+            TL Admin Center
+        </div>
+        <ul class="nav-links">
+            <li><a href="#" id="nav-refunds" class="active">환불 관리</a></li>
+            <li><a href="#" id="nav-users">계정 관리</a></li>
+        </ul>
+        <div class="user-info" style="display: flex; align-items: center; gap: 15px;">
+            <span id="user-name" style="font-size: 14px; font-weight: 500;"></span>
+            <button class="btn btn-secondary" id="btn-logout" style="padding: 6px 14px; font-size: 13px;">로그아웃</button>
+        </div>
+    </nav>
+
+    <main style="max-width: 1200px;">
+        <!-- Refund Management Section -->
+        <div id="refunds-section">
+            <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 32px;">
+                <div>
+                    <h1 style="font-size: 32px; font-weight: 700; margin-bottom: 8px;">전체 환불 관리</h1>
+                    <p style="color: var(--apple-text-secondary); font-size: 16px;">MRT에서 접합 신청된 모든 데이터를 실시간으로 조회하고
+                        관리합니다.</p>
+                </div>
+                <button id="btn-export-excel" class="btn btn-primary"
+                    style="background-color: var(--apple-text); border-radius: var(--radius-ios); height: 44px; font-size: 15px;">
+                    <i data-lucide="download" style="width: 18px; height: 18px;"></i>
+                    전체 정산 데이터 다운로드
+                </button>
+            </div>
+
+            <div style="margin-bottom: 32px; max-width: 600px;">
+                <div style="position: relative;">
+                    <i data-lucide="search"
+                        style="position: absolute; left: 14px; top: 13px; width: 18px; height: 18px; color: var(--apple-text-secondary);"></i>
+                    <input type="text" id="filter-search" class="form-input" placeholder="예약번호, 쿠폰코드, 또는 담당자 검색..."
+                        style="padding-left: 44px; background: rgba(0,0,0,0.03); border: none; height: 44px;">
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table id="history-table">
+                    <thead>
+                        <tr>
+                            <th>신청 일시</th>
+                            <th>MRT 예약번호</th>
+                            <th>담당자</th>
+                            <th>환불 사유</th>
+                            <th>상태 코드</th>
+                            <th>결과</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-list"></tbody>
+                </table>
+                <div id="empty-state" class="empty-state hidden"
+                    style="padding: 100px; text-align: center; color: var(--apple-text-secondary);">
+                    <i data-lucide="layout-grid"
+                        style="width: 64px; height: 64px; margin-bottom: 16px; opacity: 0.1;"></i>
+                    <p>현재 접수된 환불 데이터가 존재하지 않습니다.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- User Management Section -->
+        <div id="users-section" class="hidden">
+            <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 32px;">
+                <div>
+                    <h1 style="font-size: 32px; font-weight: 700; margin-bottom: 8px;">계정 관리</h1>
+                    <p style="color: var(--apple-text-secondary); font-size: 16px;">시스템에 접속할 수 있는 MRT 및 TL 담당자 계정을
+                        관리합니다.</p>
+                </div>
+                <button id="btn-add-user-toggle" class="btn btn-primary">
+                    <i data-lucide="plus" style="width: 18px; height: 18px;"></i>
+                    새 계정 추가
+                </button>
+            </div>
+
+            <!-- Add User Form -->
+            <div id="add-user-form-container" class="glass-card hidden"
+                style="margin-bottom: 32px; padding: 30px; animation: slideDown 0.4s ease-out;">
+                <h3 style="margin-bottom: 20px; font-size: 20px; font-weight: 600;">새 계정 정보 입력</h3>
+                <form id="add-user-form" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+                    <div class="form-group">
+                        <label>이메일</label>
+                        <input type="email" id="new-user-email" class="form-input" required
+                            placeholder="example@test.co.kr">
+                    </div>
+                    <div class="form-group">
+                        <label>이름</label>
+                        <input type="text" id="new-user-name" class="form-input" required placeholder="홍길동">
+                    </div>
+                    <div class="form-group">
+                        <label>역할</label>
+                        <select id="new-user-role" class="form-input" required>
+                            <option value="MRT">MRT (운영팀)</option>
+                            <option value="TL">TL (관리자)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>접속 코드</label>
+                        <input type="text" id="new-user-code" class="form-input" required placeholder="접속 비밀번호">
+                    </div>
+                    <div
+                        style="grid-column: span 2; display: flex; gap: 10px; justify-content: flex-end; margin-top: 10px;">
+                        <button type="button" id="btn-cancel-user" class="btn btn-secondary">취소</button>
+                        <button type="submit" id="btn-save-user" class="btn btn-primary">계정 생성</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="table-wrapper">
+                <table id="user-table">
+                    <thead>
+                        <tr>
+                            <th>역할</th>
+                            <th>이름</th>
+                            <th>이메일</th>
+                            <th>접속 코드</th>
+                            <th>등록일</th>
+                            <th>관리</th>
+                        </tr>
+                    </thead>
+                    <tbody id="user-list"></tbody>
+                </table>
+                <div id="user-empty-state" class="empty-state hidden"
+                    style="padding: 60px; text-align: center; color: var(--apple-text-secondary);">
+                    <i data-lucide="users" style="width: 48px; height: 48px; margin-bottom: 16px; opacity: 0.1;"></i>
+                    <p>등록된 유저가 없습니다.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="../scripts/tl.js" type="module"></script>
+    <script>lucide.createIcons();</script>
+</body>
+
+</html>
